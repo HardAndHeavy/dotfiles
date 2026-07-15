@@ -3,7 +3,8 @@ sudo apt install -y \
   ripgrep \
   neovim \
   fzf \
-  lazygit
+  lazygit \
+  fd-find
 
 FONTS_VERSION=$(curl -s "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest" | \grep -Po '"tag_name": *"v\K[^"]*')
 mkdir ~/.fonts
