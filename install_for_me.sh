@@ -12,44 +12,29 @@ sudo mkdir -p /usr/share/keyrings
 sudo mkdir -p /etc/apt/keyrings
 
 # ===== Yandex Browser =====
+# Пакет сам создаёт yandex-browser.list, поэтому используем .list и удаляем .sources
 sudo rm -f /etc/apt/sources.list.d/yandex-browser.sources
 sudo rm -f /usr/share/keyrings/yandex-browser.gpg
-printf '%s\n' \
-  'Types: deb' \
-  'URIs: https://repo.yandex.ru/yandex-browser/deb/' \
-  'Suites: stable' \
-  'Components: main' \
-  'Signed-By: /usr/share/keyrings/yandex-browser.gpg' | \
-  sudo tee /etc/apt/sources.list.d/yandex-browser.sources > /dev/null
 curl -fsSL https://repo.yandex.ru/yandex-browser/YANDEX-BROWSER-KEY.GPG | \
   sudo gpg --dearmor --yes -o /usr/share/keyrings/yandex-browser.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/yandex-browser.gpg] https://repo.yandex.ru/yandex-browser/deb/ stable main" | \
+  sudo tee /etc/apt/sources.list.d/yandex-browser.list > /dev/null
 
 # ===== Yandex Disk =====
 sudo rm -f /etc/apt/sources.list.d/yandex-disk.sources
 sudo rm -f /usr/share/keyrings/yandex-disk.gpg
-printf '%s\n' \
-  'Types: deb' \
-  'URIs: http://repo.yandex.ru/yandex-disk/deb/' \
-  'Suites: stable' \
-  'Components: main' \
-  'Signed-By: /usr/share/keyrings/yandex-disk.gpg' | \
-  sudo tee /etc/apt/sources.list.d/yandex-disk.sources > /dev/null
 curl -fsSL https://repo.yandex.ru/yandex-disk/YANDEX-DISK-KEY.GPG | \
   sudo gpg --dearmor --yes -o /usr/share/keyrings/yandex-disk.gpg
+echo "deb [signed-by=/usr/share/keyrings/yandex-disk.gpg] http://repo.yandex.ru/yandex-disk/deb/ stable main" | \
+  sudo tee /etc/apt/sources.list.d/yandex-disk.list > /dev/null
 
 # ===== Max =====
 sudo rm -f /etc/apt/sources.list.d/max.sources
 sudo rm -f /etc/apt/keyrings/max.gpg
-printf '%s\n' \
-  'Types: deb' \
-  'URIs: https://download.max.ru/linux/deb' \
-  'Suites: stable' \
-  'Components: main' \
-  'Architectures: amd64' \
-  'Signed-By: /etc/apt/keyrings/max.gpg' | \
-  sudo tee /etc/apt/sources.list.d/max.sources > /dev/null
 curl -fsSL https://download.max.ru/linux/deb/public.asc | \
-  sudo gpg --dearmor -o /etc/apt/keyrings/max.gpg
+  sudo gpg --dearmor --yes -o /etc/apt/keyrings/max.gpg
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/max.gpg] https://download.max.ru/linux/deb stable main" | \
+  sudo tee /etc/apt/sources.list.d/max.list > /dev/null
 
 # ===== Обновление и установка =====
 sudo apt update
