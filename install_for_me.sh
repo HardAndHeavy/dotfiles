@@ -35,9 +35,13 @@ curl -fsSL https://download.max.ru/linux/deb/public.asc | \
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/max.gpg] https://download.max.ru/linux/deb stable main" | \
   sudo tee /etc/apt/sources.list.d/max.list > /dev/null
 
+# ===== OBS Studio (official PPA) =====
+sudo add-apt-repository -y ppa:obsproject/obs-studio
+
 # ===== Обновление и установка =====
 sudo apt update
 sudo apt install -y \
   yandex-browser-stable \
   yandex-disk \
-  max
+  max \
+  obs-studio

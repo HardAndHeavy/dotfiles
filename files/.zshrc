@@ -27,3 +27,4 @@ source $ZSH/oh-my-zsh.sh
 # hardandheavy{{
 PROMPT="%{$fg[cyan]$USER%}%{$fg[green]@%m%} ${PROMPT}"
 # }}hardandheavy
+export PATH="/home/ivan/.local/bin:$PATH"
