@@ -1,7 +1,5 @@
 ## Requirements
-* Ubuntu
-* git
-* make
+* Ubuntu 26
 
 ## Setup
 

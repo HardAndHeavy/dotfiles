@@ -1,10 +1,12 @@
 #!/bin/bash
+set -e
+
 sudo apt install -y \
   keepass2 \
   htop \
   vlc \
-  ardour \
   krita
+sudo snap install ardour-snap
 sudo snap install blender --classic
 sudo snap install telegram-desktop
 
