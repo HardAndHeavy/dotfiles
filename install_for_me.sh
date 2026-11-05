@@ -1,7 +1,72 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+# Repair repository keys without installing applications.
+case "${1:-}" in
+  "") refresh_only=false ;;
+  --refresh-repo-keys) refresh_only=true ;;
+  *) echo "Usage: $0 [--refresh-repo-keys]" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then
+  echo "Usage: $0 [--refresh-repo-keys]" >&2
+  exit 2
+fi
+
+for command in curl gpg gpgv; do
+  if ! command -v "$command" > /dev/null; then
+    echo "Missing $command. Install prerequisites: sudo apt install curl gnupg gpgv ca-certificates" >&2
+    exit 1
+  fi
+done
+
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+mkdir -m 700 "$workdir/gnupg"
+
+refresh_repository() {
+  local name=$1 key_url=$2 repo_url=$3 keyring=$4 options=$5
+  echo "Refreshing repository key: $name"
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --connect-timeout 15 --max-time 120 "$key_url" -o "$workdir/$name.asc"
+  gpg --batch --yes --dearmor -o "$workdir/$name.gpg" "$workdir/$name.asc"
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --connect-timeout 15 --max-time 120 "$repo_url/dists/stable/InRelease" -o "$workdir/$name.InRelease"
+  # Do not replace a working key/source if the published key cannot verify the repository.
+  gpgv --homedir "$workdir/gnupg" --keyring "$workdir/$name.gpg" "$workdir/$name.InRelease"
+  sudo install -D -m 0644 "$workdir/$name.gpg" "$keyring"
+  printf 'deb [%s] %s stable main\n' "$options" "$repo_url" > "$workdir/$name.list"
+  sudo install -m 0644 "$workdir/$name.list" "/etc/apt/sources.list.d/$name.list"
+  # Replace an alternative deb822 entry only after successful verification.
+  sudo rm -f "/etc/apt/sources.list.d/$name.sources"
+}
+
+# Keys may rotate or have their expiry extended: always fetch the current official copies.
+refresh_repository yandex-browser \
+  https://repo.yandex.ru/yandex-browser/YANDEX-BROWSER-KEY.GPG \
+  https://repo.yandex.ru/yandex-browser/deb \
+  /usr/share/keyrings/yandex-browser.gpg \
+  'arch=amd64 signed-by=/usr/share/keyrings/yandex-browser.gpg'
+
+refresh_repository yandex-disk \
+  https://repo.yandex.ru/yandex-disk/YANDEX-DISK-KEY.GPG \
+  https://repo.yandex.ru/yandex-disk/deb \
+  /usr/share/keyrings/yandex-disk.gpg \
+  'signed-by=/usr/share/keyrings/yandex-disk.gpg'
+
+refresh_repository max \
+  https://download.max.ru/linux/deb/public.asc \
+  https://download.max.ru/linux/deb \
+  /etc/apt/keyrings/max.gpg \
+  'arch=amd64 signed-by=/etc/apt/keyrings/max.gpg'
+
+# Treat partial index download failures as errors, not a successful update.
+sudo apt-get update --error-on=any
+if "$refresh_only"; then
+  exit 0
+fi
 
 sudo apt install -y \
+  software-properties-common \
   keepass2 \
   htop \
   vlc \
@@ -10,38 +75,11 @@ sudo snap install ardour-snap
 sudo snap install blender --classic
 sudo snap install telegram-desktop
 
-sudo mkdir -p /usr/share/keyrings
-sudo mkdir -p /etc/apt/keyrings
-
-# ===== Yandex Browser =====
-sudo rm -f /etc/apt/sources.list.d/yandex-browser.sources
-sudo rm -f /usr/share/keyrings/yandex-browser.gpg
-curl -fsSL https://repo.yandex.ru/yandex-browser/YANDEX-BROWSER-KEY.GPG | \
-  sudo gpg --dearmor --yes -o /usr/share/keyrings/yandex-browser.gpg
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/yandex-browser.gpg] https://repo.yandex.ru/yandex-browser/deb/ stable main" | \
-  sudo tee /etc/apt/sources.list.d/yandex-browser.list > /dev/null
-
-# ===== Yandex Disk =====
-sudo rm -f /etc/apt/sources.list.d/yandex-disk.sources
-sudo rm -f /usr/share/keyrings/yandex-disk.gpg
-curl -fsSL https://repo.yandex.ru/yandex-disk/YANDEX-DISK-KEY.GPG | \
-  sudo gpg --dearmor --yes -o /usr/share/keyrings/yandex-disk.gpg
-echo "deb [signed-by=/usr/share/keyrings/yandex-disk.gpg] http://repo.yandex.ru/yandex-disk/deb/ stable main" | \
-  sudo tee /etc/apt/sources.list.d/yandex-disk.list > /dev/null
-
-# ===== Max =====
-sudo rm -f /etc/apt/sources.list.d/max.sources
-sudo rm -f /etc/apt/keyrings/max.gpg
-curl -fsSL https://download.max.ru/linux/deb/public.asc | \
-  sudo gpg --dearmor --yes -o /etc/apt/keyrings/max.gpg
-echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/max.gpg] https://download.max.ru/linux/deb stable main" | \
-  sudo tee /etc/apt/sources.list.d/max.list > /dev/null
-
 # ===== OBS Studio (official PPA) =====
 sudo add-apt-repository -y ppa:obsproject/obs-studio
 
 # ===== Обновление и установка =====
-sudo apt update
+sudo apt-get update --error-on=any
 sudo apt install -y \
   yandex-browser-stable \
   yandex-disk \

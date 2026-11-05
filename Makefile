@@ -27,6 +27,9 @@ link:
 inst-for-me: set-git-config my-link
 	./install_for_me.sh
 
+refresh-repo-keys:
+	./install_for_me.sh --refresh-repo-keys
+
 set-git-config:
 	git config --global user.name HardAndHeavy
 	git config --global user.email HardAndHeavyMetal@yandex.ru
