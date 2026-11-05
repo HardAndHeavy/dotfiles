@@ -1,14 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# Repair repository keys without installing applications.
-case "${1:-}" in
-  "") refresh_only=false ;;
-  --refresh-repo-keys) refresh_only=true ;;
-  *) echo "Usage: $0 [--refresh-repo-keys]" >&2; exit 2 ;;
-esac
-if (( $# > 1 )); then
-  echo "Usage: $0 [--refresh-repo-keys]" >&2
+if (( $# > 0 )); then
+  echo "Usage: $0" >&2
   exit 2
 fi
 
@@ -35,6 +29,11 @@ refresh_repository() {
   gpgv --homedir "$workdir/gnupg" --keyring "$workdir/$name.gpg" "$workdir/$name.InRelease"
   sudo install -D -m 0644 "$workdir/$name.gpg" "$keyring"
   printf 'deb [%s] %s stable main\n' "$options" "$repo_url" > "$workdir/$name.list"
+  install_repository_source "$name"
+}
+
+install_repository_source() {
+  local name=$1
   sudo install -m 0644 "$workdir/$name.list" "/etc/apt/sources.list.d/$name.list"
   # Replace an alternative deb822 entry only after successful verification.
   sudo rm -f "/etc/apt/sources.list.d/$name.sources"
@@ -61,10 +60,6 @@ refresh_repository max \
 
 # Treat partial index download failures as errors, not a successful update.
 sudo apt-get update --error-on=any
-if "$refresh_only"; then
-  exit 0
-fi
-
 sudo apt install -y \
   software-properties-common \
   keepass2 \
@@ -85,3 +80,9 @@ sudo apt install -y \
   yandex-disk \
   max \
   obs-studio
+
+# Package post-install scripts may append their own repository entries.
+# Restore the verified sources to avoid duplicates and preserve signed-by.
+for repository in yandex-browser yandex-disk max; do
+  install_repository_source "$repository"
+done
