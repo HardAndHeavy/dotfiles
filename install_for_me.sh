@@ -28,15 +28,33 @@ refresh_repository() {
   # Do not replace a working key/source if the published key cannot verify the repository.
   gpgv --homedir "$workdir/gnupg" --keyring "$workdir/$name.gpg" "$workdir/$name.InRelease"
   sudo install -D -m 0644 "$workdir/$name.gpg" "$keyring"
-  printf 'deb [%s] %s stable main\n' "$options" "$repo_url" > "$workdir/$name.list"
+  if [[ "$name" == yandex-browser ]]; then
+    # The browser's postinst and daily cron job recreate this deb822 file.
+    # Use the same format/path instead of fighting them with a legacy .list.
+    cat > "$workdir/$name.sources" <<EOF
+Types: deb
+URIs: $repo_url/
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: $keyring
+EOF
+  else
+    printf 'deb [%s] %s stable main\n' "$options" "$repo_url" > "$workdir/$name.list"
+  fi
   install_repository_source "$name"
 }
 
 install_repository_source() {
   local name=$1
-  sudo install -m 0644 "$workdir/$name.list" "/etc/apt/sources.list.d/$name.list"
-  # Replace an alternative deb822 entry only after successful verification.
-  sudo rm -f "/etc/apt/sources.list.d/$name.sources"
+  if [[ "$name" == yandex-browser ]]; then
+    sudo install -m 0644 "$workdir/$name.sources" "/etc/apt/sources.list.d/$name.sources"
+    sudo rm -f "/etc/apt/sources.list.d/$name.list"
+  else
+    sudo install -m 0644 "$workdir/$name.list" "/etc/apt/sources.list.d/$name.list"
+    # Replace an alternative deb822 entry only after successful verification.
+    sudo rm -f "/etc/apt/sources.list.d/$name.sources"
+  fi
 }
 
 # Keys may rotate or have their expiry extended: always fetch the current official copies.
