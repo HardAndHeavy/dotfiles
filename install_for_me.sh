@@ -104,3 +104,11 @@ sudo apt install -y \
 for repository in yandex-browser yandex-disk max; do
   install_repository_source "$repository"
 done
+
+# ===== Goose CLI (stable, without interactive configuration) =====
+echo "Installing Goose CLI"
+curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+  --connect-timeout 15 --max-time 120 \
+  https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh \
+  -o "$workdir/download_cli.sh"
+CONFIGURE=false bash "$workdir/download_cli.sh"
